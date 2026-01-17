@@ -1,0 +1,48 @@
+# --- Android Studio / IntelliJ IDEA ---
+# Pengaturan user-specific (workspace) dan cache editor
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# --- Gradle ---
+# Cache dan file build sementara
+.gradle/
+build/
+app/build/
+
+# --- Local Configuration ---
+# File ini berisi path SDK di komputer Anda (JANGAN DI-PUSH)
+local.properties
+
+# --- Android ---
+# Folder capture (log/screenshot dari AS)
+captures/
+# Native build (jika pakai C++)
+.externalNativeBuild
+.cxx/
+
+# --- Keystore / Signing (SANGAT PENTING) ---
+# Kunci rahasia jangan sampai naik ke GitHub
+*.jks
+*.keystore
+*.pem
+*.p12
+*.key
+
+# --- OS Specific ---
+# File sampah Mac/Windows
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# --- Generated Files ---
+# File hasil compile
+*.apk
+*.aab
+*.aar
