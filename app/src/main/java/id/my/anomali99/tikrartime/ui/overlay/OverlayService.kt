@@ -3,6 +3,7 @@ package id.my.anomali99.tikrartime.ui.overlay
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.media.AudioManager
@@ -97,6 +98,16 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner, ViewModelSto
 
         windowManager.addView(overlayView, windowLayoutParams)
         startForegroundServiceNotification()
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+
+        if (::viewModel.isInitialized) {
+            viewModel.saveSession("Auto-save (App Closed)")
+        }
+
+        stopSelf()
     }
 
     private fun updateInputMode(enableInput: Boolean) {

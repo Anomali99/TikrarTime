@@ -3,6 +3,8 @@ package id.my.anomali99.tikrartime.data.repository
 import android.content.Context
 import android.content.SharedPreferences
 import id.my.anomali99.tikrartime.data.model.SessionData
+import org.json.JSONArray
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -69,5 +71,57 @@ class MemorizationRepository(context: Context) {
                 prefs.edit().putStringSet("history", newSet).apply()
             }
         }
+    }
+
+    fun getBackupJsonString(): String {
+        val sessions = getAllSessions()
+        val jsonArray = JSONArray()
+
+        sessions.forEach { session ->
+            val obj = JSONObject()
+            obj.put("timestamp", session.timestamp)
+            obj.put("dateDisplay", session.date)
+            obj.put("durationSeconds", session.durationSeconds)
+            obj.put("tikrarCount", session.tikrarCount)
+            obj.put("note", session.note)
+            jsonArray.put(obj)
+        }
+
+        return jsonArray.toString(4)
+    }
+
+    fun restoreFromBackup(jsonString: String): Boolean {
+        return try {
+            val jsonArray = JSONArray(jsonString)
+            val historySet = prefs.getStringSet("history", mutableSetOf()) ?: mutableSetOf()
+            val newSet = HashSet(historySet)
+
+            for (i in 0 until jsonArray.length()) {
+                val obj = jsonArray.getJSONObject(i)
+                val timestamp = obj.optLong("timestamp", System.currentTimeMillis())
+                val date = obj.optString("dateDisplay", "Imported")
+                val duration = obj.optLong("durationSeconds", 0)
+                val tikrar = obj.optInt("tikrarCount", 0)
+                val note = obj.optString("note", "")
+
+                val safeNote = note.replace("|", "-")
+                val sessionString = "$date|$duration|$tikrar|$safeNote|$timestamp"
+                newSet.add(sessionString)
+            }
+
+            prefs.edit().putStringSet("history", newSet).apply()
+            true
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    fun setForceDefaultTheme(force: Boolean) {
+        prefs.edit().putBoolean("force_default_theme", force).apply()
+    }
+
+    fun isForceDefaultTheme(): Boolean {
+        return prefs.getBoolean("force_default_theme", false)
     }
 }

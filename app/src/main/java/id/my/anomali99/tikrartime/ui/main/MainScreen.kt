@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
@@ -17,9 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,13 +37,67 @@ import id.my.anomali99.tikrartime.data.model.SessionData
 import id.my.anomali99.tikrartime.ui.overlay.OverlayService
 import id.my.anomali99.tikrartime.ui.theme.GoldAccent
 import id.my.anomali99.tikrartime.util.ShareUtils
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun MainScreen(viewModel: MainViewModel) {
     val context = LocalContext.current
     val history by viewModel.history.collectAsState()
     val stats by viewModel.stats.collectAsState()
+
+    val isLegendaryUnlocked by viewModel.isLegendaryUnlocked.collectAsState()
+    val forceDefaultTheme by viewModel.forceDefaultTheme.collectAsState()
+    val isCurrentThemeLegendary = isLegendaryUnlocked && !forceDefaultTheme
+
     var sessionToEdit by remember { mutableStateOf<SessionData?>(null) }
+    var showBackupMenu by remember { mutableStateOf(false) }
+
+    val saveJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        uri?.let {
+            try {
+                val jsonString = viewModel.getBackupJson()
+                context.contentResolver.openOutputStream(it)?.use { outputStream ->
+                    val writer = BufferedWriter(OutputStreamWriter(outputStream))
+                    writer.write(jsonString)
+                    writer.close()
+                }
+                Toast.makeText(context, "Backup berhasil disimpan!", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Toast.makeText(context, "Gagal menyimpan backup", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    val restoreJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri?.let {
+            try {
+                context.contentResolver.openInputStream(it)?.use { inputStream ->
+                    val reader = BufferedReader(InputStreamReader(inputStream))
+                    val jsonString = reader.readText()
+
+                    if (viewModel.restoreBackup(jsonString)) {
+                        Toast.makeText(context, "Data berhasil dipulihkan!", Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(context, "Format file tidak valid", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Toast.makeText(context, "Gagal membaca file backup", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     if (sessionToEdit != null) {
         EditSessionDialog(
@@ -84,17 +138,62 @@ fun MainScreen(viewModel: MainViewModel) {
                     verticalAlignment = Alignment.Top
                 ) {
                     Column {
-                        Text("Assalamu'alaikum,", color = Color.White.copy(0.8f), fontSize = 14.sp)
-                        Text("TikrarTime", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                        Text("Assalamu'alaikum,", color = MaterialTheme.colorScheme.onPrimary.copy(0.8f), fontSize = 14.sp)
+                        Text("TikrarTime", color = MaterialTheme.colorScheme.onPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     }
 
-                    IconButton(
-                        onClick = { ShareUtils.shareAchievementImage(context, stats.totalPoints, stats.streakDays) },
-                        modifier = Modifier
-                            .background(Color.White.copy(0.2f), RoundedCornerShape(12.dp))
-                            .size(40.dp)
-                    ) {
-                        Icon(Icons.Default.Share, "Share", tint = Color.White, modifier = Modifier.size(20.dp))
+                    Row {
+                        Box {
+                            IconButton(
+                                onClick = { showBackupMenu = true },
+                                modifier = Modifier
+                                    .background(Color.White.copy(0.2f), RoundedCornerShape(12.dp))
+                                    .size(40.dp)
+                            ) {
+                                Icon(Icons.Default.SettingsBackupRestore, "Data Backup", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
+                            }
+
+                            DropdownMenu(
+                                expanded = showBackupMenu,
+                                onDismissRequest = { showBackupMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Backup ke File (.json)") },
+                                    onClick = {
+                                        showBackupMenu = false
+                                        val fileName = "tikrar_backup_${SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())}.json"
+                                        saveJsonLauncher.launch(fileName)
+                                    },
+                                    leadingIcon = { Icon(Icons.Default.Upload, null) }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Restore dari File") },
+                                    onClick = {
+                                        showBackupMenu = false
+                                        restoreJsonLauncher.launch(arrayOf("application/json"))
+                                    },
+                                    leadingIcon = { Icon(Icons.Default.Download, null) }
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        IconButton(
+                            onClick = {
+                                ShareUtils.shareAchievementImage(
+                                    context,
+                                    stats.totalPoints,
+                                    stats.streakDays,
+                                    isCurrentThemeLegendary
+                                )
+                            },
+                            modifier = Modifier
+                                .background(Color.White.copy(0.2f), RoundedCornerShape(12.dp))
+                                .size(40.dp)
+                        ) {
+                            Icon(Icons.Default.Share, "Share", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
+                        }
                     }
                 }
 
@@ -105,6 +204,44 @@ fun MainScreen(viewModel: MainViewModel) {
                     Spacer(modifier = Modifier.width(12.dp))
                     StatCard("Streak", "${stats.streakDays} Hari", Icons.Default.DateRange)
                 }
+
+                if (isLegendaryUnlocked) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color.Black.copy(0.2f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Palette, null, tint = GoldAccent, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                "Tema Legendaris",
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        Switch(
+                            checked = !forceDefaultTheme,
+                            onCheckedChange = { isActive ->
+                                viewModel.toggleThemeOverride(!isActive)
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = GoldAccent,
+                                checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
+                                uncheckedThumbColor = Color.Gray,
+                                uncheckedTrackColor = Color.White.copy(0.3f)
+                            ),
+                            modifier = Modifier.scale(0.8f)
+                        )
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(20.dp))
             }
         }

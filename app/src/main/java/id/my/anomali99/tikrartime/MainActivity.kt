@@ -3,6 +3,8 @@ package id.my.anomali99.tikrartime
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.my.anomali99.tikrartime.data.repository.MemorizationRepository
 import id.my.anomali99.tikrartime.ui.main.MainScreen
@@ -20,8 +22,14 @@ class MainActivity : ComponentActivity() {
         val factory = ViewModelFactory(repository)
 
         setContent {
-            TikrarTimeTheme {
-                viewModel = viewModel(factory = factory)
+            viewModel = viewModel(factory = factory)
+
+            val isLegendaryUnlocked by viewModel.isLegendaryUnlocked.collectAsState()
+            val forceDefaultTheme by viewModel.forceDefaultTheme.collectAsState()
+
+            val useLegendary = isLegendaryUnlocked && !forceDefaultTheme
+
+            TikrarTimeTheme(useLegendaryTheme = useLegendary) {
                 MainScreen(viewModel = viewModel)
             }
         }

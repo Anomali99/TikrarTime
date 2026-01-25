@@ -20,14 +20,26 @@ class MainViewModel(private val repository: MemorizationRepository) : ViewModel(
     private val _stats = MutableStateFlow(HomeStats(0, 0))
     val stats: StateFlow<HomeStats> = _stats.asStateFlow()
 
+    private val _isLegendaryUnlocked = MutableStateFlow(false)
+    val isLegendaryUnlocked: StateFlow<Boolean> = _isLegendaryUnlocked.asStateFlow()
+
+    private val _forceDefaultTheme = MutableStateFlow(false)
+    val forceDefaultTheme: StateFlow<Boolean> = _forceDefaultTheme.asStateFlow()
+
+    private val LEGENDARY_XP_THRESHOLD = 1000
+
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == "history") {
             loadData()
+        }
+        if (key == "force_default_theme") {
+            _forceDefaultTheme.value = repository.isForceDefaultTheme()
         }
     }
 
     init {
         repository.prefs.registerOnSharedPreferenceChangeListener(prefsListener)
+        _forceDefaultTheme.value = repository.isForceDefaultTheme()
         loadData()
     }
 
@@ -35,16 +47,29 @@ class MainViewModel(private val repository: MemorizationRepository) : ViewModel(
         loadData()
     }
 
-    // --- ACTIONS BARU ---
     fun deleteSession(session: SessionData) {
         repository.deleteSession(session.timestamp)
-        // Data akan auto-reload via listener
     }
 
     fun updateSessionNote(session: SessionData, newNote: String) {
         repository.updateSessionNote(session.timestamp, newNote)
     }
-    // --------------------
+
+    fun getBackupJson(): String {
+        return repository.getBackupJsonString()
+    }
+
+    fun restoreBackup(jsonString: String): Boolean {
+        val success = repository.restoreFromBackup(jsonString)
+        if (success) {
+            loadData()
+        }
+        return success
+    }
+
+    fun toggleThemeOverride(forceDefault: Boolean) {
+        repository.setForceDefaultTheme(forceDefault)
+    }
 
     private fun loadData() {
         val data = repository.getAllSessions()
@@ -54,6 +79,8 @@ class MainViewModel(private val repository: MemorizationRepository) : ViewModel(
         val streak = calculateConsecutiveStreak(data)
 
         _stats.value = HomeStats(totalPoints, streak)
+
+        _isLegendaryUnlocked.value = totalPoints >= LEGENDARY_XP_THRESHOLD
     }
 
     private fun calculateConsecutiveStreak(data: List<SessionData>): Int {
@@ -71,7 +98,6 @@ class MainViewModel(private val repository: MemorizationRepository) : ViewModel(
 
         if (uniqueDates.isEmpty()) return 0
 
-        var streak = 0
         val today = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
         }.timeInMillis
@@ -87,7 +113,7 @@ class MainViewModel(private val repository: MemorizationRepository) : ViewModel(
         }
 
         var currentCheck = lastHafalan
-        streak = 1
+        var streak = 1
 
         for (i in 1 until uniqueDates.size) {
             val prevDate = uniqueDates[i]

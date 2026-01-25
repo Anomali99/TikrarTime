@@ -15,6 +15,10 @@ val GreenSecondary = Color(0xFF004D40)
 val GoldAccent = Color(0xFFFFD700)
 val BackgroundLight = Color(0xFFF5F5F5)
 
+val LegendaryPrimary = Color(0xFF1A237E)
+val LegendarySecondary = Color(0xFF0D47A1)
+val LegendaryBackground = Color(0xFF050510)
+
 private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFF80CBC4),
     secondary = Color(0xFF4DB6AC),
@@ -33,19 +37,34 @@ private val LightColorScheme = lightColorScheme(
     onSurface = Color(0xFF1C1B1F)
 )
 
+private val LegendaryColorScheme = darkColorScheme(
+    primary = LegendaryPrimary,
+    secondary = LegendarySecondary,
+    tertiary = GoldAccent,
+    background = LegendaryBackground,
+    surface = Color(0xFF121225),
+    onPrimary = Color.White,
+    onSurface = GoldAccent
+)
+
 @Composable
 fun TikrarTimeTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    useLegendaryTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val colorScheme = when {
+        useLegendaryTheme -> LegendaryColorScheme
+        darkTheme -> DarkColorScheme
+        else -> LightColorScheme
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = colorScheme.primary.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme && !useLegendaryTheme
         }
     }
 

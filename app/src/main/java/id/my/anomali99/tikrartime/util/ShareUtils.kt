@@ -16,16 +16,19 @@ import java.io.FileOutputStream
 
 object ShareUtils {
 
-    fun shareAchievementImage(context: Context, points: Int, streak: Int) {
+    fun shareAchievementImage(context: Context, points: Int, streak: Int, isLegendary: Boolean) {
         val width = 1080
         val height = 1080
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
+        val colorTop = if (isLegendary) Color.parseColor("#1A237E") else Color.parseColor("#004D40")
+        val colorBottom = if (isLegendary) Color.BLACK else Color.parseColor("#00897B")
+
         val shader = LinearGradient(
             0f, 0f, 0f, height.toFloat(),
-            Color.parseColor("#004D40"),
-            Color.parseColor("#00897B"),
+            colorTop,
+            colorBottom,
             Shader.TileMode.CLAMP
         )
         val bgPaint = Paint().apply {
@@ -70,7 +73,10 @@ object ShareUtils {
         textPaint.typeface = Typeface.DEFAULT
         textPaint.textSize = 40f
         textPaint.alpha = 220
-        canvas.drawText("Perjalanan Menjaga Hafalan", width / 2f, titleY + 60f, textPaint)
+        canvas.drawText(
+            "Perjalanan Menjaga Hafalan",
+            width / 2f, titleY + 60f, textPaint
+        )
 
         goldPaint.textSize = 280f
         goldPaint.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
