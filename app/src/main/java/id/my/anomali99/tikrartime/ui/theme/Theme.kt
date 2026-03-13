@@ -12,17 +12,20 @@ import androidx.core.view.WindowCompat
 
 val GreenPrimary = Color(0xFF00695C)
 val GreenSecondary = Color(0xFF004D40)
+val GreenPrimaryDark = Color(0xFF80CBC4)
+val GreenSecondaryDark = Color(0xFF4DB6AC)
 val GoldAccent = Color(0xFFFFD700)
 val BackgroundLight = Color(0xFFF5F5F5)
+val BackgroundDark = Color(0xFF121212)
 
 val LegendaryPrimary = Color(0xFF1A237E)
 val LegendarySecondary = Color(0xFF0D47A1)
 val LegendaryBackground = Color(0xFF050510)
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF80CBC4),
-    secondary = Color(0xFF4DB6AC),
-    background = Color(0xFF121212),
+    primary = GreenPrimaryDark,
+    secondary = GreenSecondaryDark,
+    background = BackgroundDark,
     surface = Color(0xFF1E1E1E),
     onPrimary = Color(0xFF00332C),
     onSurface = Color(0xFFE0E0E0)

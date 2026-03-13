@@ -1,14 +1,17 @@
-package id.my.anomali99.tikrartime.ui.overlay
+package id.my.anomali99.tikrartime.service
 
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
+import android.service.quicksettings.TileService
 import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.ui.platform.ComposeView
@@ -25,8 +28,15 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import id.my.anomali99.tikrartime.R
 import id.my.anomali99.tikrartime.data.repository.MemorizationRepository
+import id.my.anomali99.tikrartime.ui.overlay.OverlayScreen
+import id.my.anomali99.tikrartime.ui.overlay.OverlayViewModel
 
 class OverlayService : LifecycleService(), SavedStateRegistryOwner, ViewModelStoreOwner {
+
+    companion object {
+        var isRunning = false
+            private set
+    }
 
     private lateinit var windowManager: WindowManager
     private lateinit var overlayView: ComposeView
@@ -35,7 +45,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner, ViewModelSto
 
     private val toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 100)
 
-    private val savedStateRegistryController = SavedStateRegistryController.create(this)
+    private val savedStateRegistryController = SavedStateRegistryController.Companion.create(this)
     override val savedStateRegistry: SavedStateRegistry get() = savedStateRegistryController.savedStateRegistry
 
     private val store = ViewModelStore()
@@ -43,6 +53,8 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner, ViewModelSto
 
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
+        updateQuickSettingsTile()
         savedStateRegistryController.performRestore(null)
 
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -146,7 +158,11 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner, ViewModelSto
     private fun startForegroundServiceNotification() {
         val channelId = "tikrar_service_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "TikrarTime Service", NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(
+                channelId,
+                "TikrarTime Service",
+                NotificationManager.IMPORTANCE_LOW
+            )
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
 
@@ -172,8 +188,19 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner, ViewModelSto
         }
     }
 
+    private fun updateQuickSettingsTile() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            TileService.requestListeningState(
+                this,
+                ComponentName(this, TikrarTileService::class.java)
+            )
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        isRunning = false
+        updateQuickSettingsTile()
         toneGenerator.release()
         if (::overlayView.isInitialized) windowManager.removeView(overlayView)
     }

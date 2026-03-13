@@ -34,7 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.my.anomali99.tikrartime.data.model.SessionData
-import id.my.anomali99.tikrartime.ui.overlay.OverlayService
+import id.my.anomali99.tikrartime.service.OverlayService
 import id.my.anomali99.tikrartime.ui.theme.GoldAccent
 import id.my.anomali99.tikrartime.util.ShareUtils
 import java.io.BufferedReader
